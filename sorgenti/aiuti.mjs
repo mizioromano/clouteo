@@ -1,7 +1,7 @@
 // prova a mani nude: mira col dito, stecca impugnata, maniglie, nessuno spostamento dalla cornice
 import{pg,br,srv}from'./shot.mjs';import fs from'fs';
 await pg.evaluate(()=>{game.stop();xrd.primaryInputMode='hand';xrd.position.set(.3,1.6,.4);localStorage.setItem('colpo-livello','0')});
-await pg.evaluate(()=>{document.querySelector('#lv [data-l="0"]').click();document.getElementById('ar').click()});await pg.waitForTimeout(700);await pg.evaluate(()=>game.R.setAnimationLoop(game.frame));
+await pg.evaluate(()=>{document.querySelector('#lv [data-l="0"]').click();game.R.setAnimationLoop(game.frame);document.getElementById('ar').click()});
 await pg.waitForFunction(()=>game.mode==='xr'&&Math.abs(game.rig.position.z)>.01,null,{timeout:20000});await pg.waitForTimeout(400);
 const out=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),V=game.cam.position.constructor,h=xrd.hands.right,L=[],raf=()=>new Promise(r=>game.R.xr.getSession().requestAnimationFrame(r));
  const ok=(n,c,x='')=>L.push((c?'OK   ':'FAIL ')+n+' '+x),D=()=>game.drags.find(d=>d.src?.hand&&d.src.handedness==='right'),J=n=>new V().setFromMatrixPosition(D().hand.joints[n].matrixWorld);

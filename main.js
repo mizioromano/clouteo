@@ -251,7 +251,7 @@ function logic(dt){
   else{const k=M.s.f;for(const i of[0,7]){const p=k[i];if(p.tz!=null){const z=p.z;p.z+=clamp(clamp(p.tz,-F.keeperZ,F.keeperZ)-p.z,-2.2*dt,2.2*dt);if(z!==p.z)dirty=true}}
     if(M.phase==='aim'&&M.side===1){if(aiShot){aiWait-=dt;aim={id:aiShot.id,vx:aiShot.vx,vz:aiShot.vz,loft:aiShot.loft,ai:true};if(aiWait<=0){const a=aiShot;aiShot=null;aim=null;fire(a.id,a.vx,a.vz,a.loft)}}
       else{ai??=think(M,SK[level]);const t=performance.now();let r;do r=ai.next();while(!r.done&&performance.now()-t<2.5);if(r.done){aiShot=r.value;aiWait=inArea()?2.8:1.3;ai=null}}}}}
-function frame(t){const dt=Math.min((t-last)/1000||.016,.05);last=t;let hi=null;
+function frame(t){const dt=clamp((t-last)/1000||.016,.001,.05);last=t;let hi=null;
   if(R.xr.isPresenting){if(AR)planes=R.xr.getFrame?.()?.detectedPlanes||null;if(needRec>0&&--needRec===0)recenter();if(mode==='xr')hi=hands(dt);dirty=dirty||drags.some(d=>d.src)}
   else{if(mode==='menu')O.az+=dt*.05;orbit();if(fd)hi=fd.id}
   logic(dt);{const a=danger(),h=rods[0].userData.h.material,held=drags.some(d=>d.k===0)||(fd&&fd.id===0);if(a!==warned){warned=a;drawBoard()}h.emissive.setHex(0xff5a30);h.emissiveIntensity=held?.5:a?.45+.4*Math.sin(t*.008):0}sync(dt);drawAim(hi);
