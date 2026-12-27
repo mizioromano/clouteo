@@ -8,8 +8,8 @@ console.log('ar',await st());
 const r=await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),V=game.cam.position.constructor,Q=game.cam.quaternion.constructor,rig=game.rig,c=xrd.controllers.right,L=[];
  const put=(p,look)=>{const m=new game.scene.matrix.constructor().lookAt(p,look,new V(0,1,0)),q=new Q().setFromRotationMatrix(m);const l=rig.worldToLocal(p.clone());q.premultiply(rig.quaternion.clone().invert());c.position.set(l.x,l.y,l.z);c.quaternion.set(q.x,q.y,q.z,q.w)};
  const at=(x,y,z)=>game.table.localToWorld(new V(x,y,z)),tr=v=>c.updateButtonValue('trigger',v);
- // sposta afferrando la cornice
- let a=at(.1,.3,.62),t=at(.1,0,.47);put(a,t);await w(350);tr(1);await w(350);put(a.clone().add(new V(.2,0,-.1)),t.clone().add(new V(.2,0,-.1)));await w(350);tr(0);await w(250);L.push('spostato '+game.world.position.toArray().map(v=>v.toFixed(2)));
+ // sposta afferrando una maniglia
+ let a=at(.5,.3,.72),t=at(.5,-.03,.549);put(a,t);await w(350);tr(1);await w(350);put(a.clone().add(new V(.03,0,0)),t.clone().add(new V(.03,0,0)));await w(250);put(a.clone().add(new V(.2,0,-.1)),t.clone().add(new V(.2,0,-.1)));await w(350);tr(0);await w(250);L.push('spostato '+game.world.position.toArray().map(v=>v.toFixed(2)));
  // pulsanti: misura e appoggio
  const press=async i=>{const B=.44,x=((40+(i+.45)*207)/1100-.5)*B,g=game.table.children.find(o=>o.children?.some(m=>m.geometry?.parameters?.width===B)),b=g.localToWorld(new V(x,.5*.2-410/500*.2,0)),f=g.localToWorld(new V(x,.0,.4));put(f,b);await w(350);tr(1);await w(250);tr(0);await w(250)};
  await press(2);L.push('misura '+game.ar);await press(3);L.push('appoggio '+game.ar+' y '+game.world.position.y.toFixed(3));

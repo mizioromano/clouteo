@@ -4,8 +4,10 @@ Calcio da tavolo a colpi di dito, in realtà aumentata sul Meta Quest 3 e a mani
 
 **[Gioca](https://mizioromano.github.io/clouteo/)** dal browser del Quest 3. Su telefono e computer si gioca sullo schermo.
 
-- **Tirare:** dai una schicchera alla base della miniatura, oppure pizzicala, tira indietro e rilascia.
-- **Spostare il campo:** pizzica la cornice di legno.
+- **Mirare:** metti il dito dietro la base: i puntini mostrano la corsa della miniatura e, su Facile e Medio, quella della palla.
+- **Tirare:** dai una schicchera, oppure pizzica la miniatura, tira indietro e rilascia.
+- **Parare:** impugna la stecca rossa del portiere. Si illumina quando l'avversario ha la palla nella tua area.
+- **Spostare il tavolo:** afferra una delle quattro maniglie d'ottone. Con due mani lo giri.
 - **Lavagnetta:** difficoltà, misura del campo e appoggio su un tavolo vero.
 - **Regole:** tre tocchi per miniatura, otto per azione. Il gol vale solo se tiri dalla metà avversaria. Vince chi arriva a tre.
 

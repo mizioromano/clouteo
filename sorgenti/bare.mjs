@@ -13,7 +13,5 @@ console.log((await pg.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r
   if(hold)Object.defineProperty(d,'start',{configurable:true,writable:true,value:s0});
   const p2=game.M.s.f[id];L.push((hold?'schicchera col pollice':'colpo col dito')+': '+game.M.phase+' '+JSON.stringify(game.M.s.shot)+' v '+Math.hypot(p2.vx,p2.vz).toFixed(2)+' presa '+d.k)};
  await swipe(6,false);while(game.M.phase==='move')await w(50);await to(0,.4,.4);document.getElementById('flat').onclick.call;game.M.side=0;game.M.phase='aim';L.push('turno '+game.M.phase+game.M.side+game.M.msg);await swipe(3,true);D().k=null;
- // sposta il campo col pizzico
- while(game.M.phase==='move')await w(100);await to(.2,.03,.47);await w(300);const a=game.world.position.clone();h.updatePinchValue(1);await w(400);L.push('cornice presa '+!!D().mv);h.position.set(h.position.x+.15,h.position.y,h.position.z);await w(300);h.updatePinchValue(0);await w(300);L.push('campo spostato di '+game.world.position.clone().sub(a).toArray().map(v=>v.toFixed(2)));
  let occ=[];D().hand.traverse(o=>o.isSkinnedMesh&&occ.push(o.material.colorWrite===false&&o.renderOrder));L.push('mano virtuale solo sagoma: '+occ);return L})).join('\n'));
 await br.close();srv.close();
