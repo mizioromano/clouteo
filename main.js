@@ -1,7 +1,7 @@
 import*as T from'three';
 import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';
 import{XRHandMeshModel}from'three/addons/webxr/XRHandMeshModel.js';
-import{F,RULES,newMatch,shoot,settle,step,still,think,clone,flick}from'./sim.js';
+import{F,RULES,newMatch,shoot,settle,step,still,think,clone,flick,kickoff}from'./sim.js';
 import{GEO,HANDS}from'./assets/geo.js';
 const $=i=>document.getElementById(i),V3=(x,y,z)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const NAMES=['Aurora','Maestrale'],TOP=.80,WB=[.93,1,1.16];
@@ -99,7 +99,7 @@ function makeBoard(_,brass){const c=document.createElement('canvas');c.width=110
   g.position.set(0,.185,-.475);g.rotation.x=-.16;table.add(g);board={c,t,g,p,hot:-1}}
 const MSG={start:'Schicchera alla base della miniatura!',go:'Ancora tua: continua l\'azione.',miss:'Palla mancata: cambio.',lost:'Palla intercettata: cambio.',foul:'Avversario colpito prima della palla: cambio.',three:'Tre tocchi con la stessa miniatura: cambio.',eight:'Otto tocchi: cambio.',out:'Palla fuori: cambio.',goal:'Gol!',own:'Autogol!',far:'Tiro partito dalla tua metà: non vale.',over:''};
 const LV=['Facile','Medio','Difficile'];
-const line=()=>danger()&&M.phase!=='over'?'Palla in area: impugna la stecca rossa!':M.msg==='start'&&M.phase==='aim'&&mode==='xr'?'Dito dietro la base: i puntini mostrano il tiro.':M.phase==='over'?(M.score[0]>M.score[1]?'Hai vinto! Bella partita.':'Vince Maestrale. Rivincita?'):M.phase==='move'?'Palla in gioco':(MSG[M.msg]||'')+(M.msg==='go'&&M.side===1?'':M.side===0?(M.msg==='go'||M.msg==='start'?'':' Tocca a te.'):' Tocca a Maestrale.');
+const line=()=>danger()&&M.phase!=='over'?'Palla in area: impugna la stecca rossa!':M.msg==='start'&&M.phase==='aim'&&mode==='xr'?'Dito dietro la base: i puntini mostrano il tiro.':M.phase==='over'?(M.score[0]>M.score[1]?'Partita finita: hai vinto!':'Partita finita: vince Maestrale.')+` Si ricomincia fra ${Math.max(1,Math.ceil(overT))}.`:M.msg==='own'&&M.phase==='aim'?(M.side===1?'Autogol di Maestrale: punto tuo! Batte Maestrale.':'Autogol: punto a Maestrale. Tocca a te.'):M.phase==='move'?'Palla in gioco':(MSG[M.msg]||'')+(M.msg==='go'&&M.side===1?'':M.side===0?(M.msg==='go'||M.msg==='start'?'':' Tocca a te.'):' Tocca a Maestrale.');
 const inArea=()=>M.s.b.x<-.44&&Math.abs(M.s.b.z)<.24,danger=()=>M.side===1&&inArea();
 function drawBoard(){if(!board)return;const x=board.c.getContext('2d'),W=1100,H=500;x.fillStyle='#1c2623';x.fillRect(0,0,W,H);x.globalAlpha=.05;x.fillStyle='#fff';for(let i=0;i<70;i++)x.fillRect((i*977)%W,(i*613)%H,190,2);x.globalAlpha=1;
   x.textBaseline='middle';x.font='400 62px "Alfa Slab One",Rockwell,serif';x.textAlign='left';x.fillStyle='#ef8a72';x.fillText(NAMES[0],46,80);x.textAlign='right';x.fillStyle='#76c3c8';x.fillText(NAMES[1],W-46,80);
@@ -242,19 +242,22 @@ function drawAim(hi){ // puntini di gesso: corsa della miniatura e, nei livelli 
   if(aim&&Math.hypot(aim.vx,aim.vz)>.28){const c=clone(M.s),h=aim.ai?aim:help(aim.id,aim.vx,aim.vz);flick(c,aim.id,h.vx,h.vz,aim.loft);const p=c.f[aim.id];let lx=p.x,lz=p.z,bx=c.b.x,bz=c.b.z,nb=0;for(let i=0;i<300&&n<62;i++){step(c,1/120);if(!c.shot.touch){if(Math.hypot(p.x-lx,p.z-lz)>.022){lx=p.x;lz=p.z;put(lx,lz,1,aim.ai?Bc:aim.loft>.05?Y:W)}}else if(!aim.ai&&level<2&&nb<(level?8:30)){if(Math.hypot(c.b.x-bx,c.b.z-bz)>.022){bx=c.b.x;bz=c.b.z;nb++;put(bx,bz,.9,Y)}}else if(c.shot.touch)break;if(still(c))break}if(level===0&&!aim.ai&&c.shot.touch)put(c.b.x,c.b.z,2.1,Y)}
   dots.count=n;if(n){dots.instanceMatrix.needsUpdate=true;dots.instanceColor.needsUpdate=true}
   const id=aim?aim.id:hi;ring.visible=id!=null;if(id!=null){const p=M.s.f[id];ring.position.set(p.x,.0012,p.z)}}
-let acc=0,last=0,warned=false;
+let acc=0,last=0,warned=false,overT=0,idle=0;
 function logic(dt){
   if(mode==='menu')return;
   if(M.phase==='move'){M.t+=dt;acc=Math.min(acc+dt,.06);while(acc>=1/240){step(M.s,1/240);acc-=1/240}dirty=true;
     for(const e of M.s.ev){SND[e.t]?.(e);if(e.t==='goal'){banner='gol';bannerT=1.6;drags.forEach(d=>buzz(d,.8,160))}if(e.t==='save'&&drags.some(d=>d.k===0))drags.forEach(d=>d.k===0&&buzz(d,.6,50))}M.s.ev.length=0;bannerT-=dt;
-    if(M.t>.08&&(still(M.s)||M.t>9)&&bannerT<=0){settle(M);ai=aiShot=null;if(M.phase==='over')cheer(M.score[0]>M.score[1]);drawBoard()}}
+    if(M.t>.08&&(still(M.s)||M.t>6)&&bannerT<=0){settle(M);ai=aiShot=null;idle=0;if(M.phase==='over'){cheer(M.score[0]>M.score[1]);overT=10;kickoff(M.s,0);dirty=true}drawBoard()}}
+  else if(M.phase==='over'){const n=Math.ceil(overT);overT-=dt;if(overT<=0)restart();else if(Math.ceil(overT)!==n)drawBoard()} // a fine partita si riparte da soli
   else{const k=M.s.f;for(const i of[0,7]){const p=k[i];if(p.tz!=null){const z=p.z;p.z+=clamp(clamp(p.tz,-F.keeperZ,F.keeperZ)-p.z,-2.2*dt,2.2*dt);if(z!==p.z)dirty=true}}
-    if(M.phase==='aim'&&M.side===1){if(aiShot){aiWait-=dt;aim={id:aiShot.id,vx:aiShot.vx,vz:aiShot.vz,loft:aiShot.loft,ai:true};if(aiWait<=0){const a=aiShot;aiShot=null;aim=null;fire(a.id,a.vx,a.vz,a.loft)}}
+    if(M.phase==='aim'&&M.side===1){if((idle+=dt)>15){idle=0;ai=aiShot=null;aim=null}if(aiShot){aiWait-=dt;aim={id:aiShot.id,vx:aiShot.vx,vz:aiShot.vz,loft:aiShot.loft,ai:true};if(aiWait<=0){const a=aiShot;aiShot=null;aim=null;fire(a.id,a.vx,a.vz,a.loft)}}
       else{ai??=think(M,SK[level]);const t=performance.now();let r;do r=ai.next();while(!r.done&&performance.now()-t<2.5);if(r.done){aiShot=r.value;aiWait=inArea()?2.8:1.3;ai=null}}}}}
+// un errore nella giocata non deve fermare il gioco: palla al centro, punteggio salvo
+function rescue(){kickoff(M.s,M.side);M.s.goal=null;M.s.out=false;M.phase='aim';M.msg='start';M.run=M.total=0;M.last=-1;ai=aiShot=aim=null;acc=bannerT=idle=0;drags.forEach(d=>d.k=d.arm=null);dirty=true;drawBoard()}
 function frame(t){const dt=clamp((t-last)/1000||.016,.001,.05);last=t;let hi=null;
   if(R.xr.isPresenting){if(AR)planes=R.xr.getFrame?.()?.detectedPlanes||null;if(needRec>0&&--needRec===0)recenter();if(mode==='xr')hi=hands(dt);dirty=dirty||drags.some(d=>d.src)}
   else{if(mode==='menu')O.az+=dt*.05;orbit();if(fd)hi=fd.id}
-  logic(dt);{const a=danger(),h=rods[0].userData.h.material,held=drags.some(d=>d.k===0)||(fd&&fd.id===0);if(a!==warned){warned=a;drawBoard()}h.emissive.setHex(0xff5a30);h.emissiveIntensity=held?.5:a?.45+.4*Math.sin(t*.008):0}sync(dt);drawAim(hi);
+  try{logic(dt)}catch(e){console.error(e);rescue()}{const a=danger(),h=rods[0].userData.h.material,held=drags.some(d=>d.k===0)||(fd&&fd.id===0);if(a!==warned){warned=a;drawBoard()}h.emissive.setHex(0xff5a30);h.emissiveIntensity=held?.5:a?.45+.4*Math.sin(t*.008):0}sync(dt);drawAim(hi);
   if(AC){const c=R.xr.isPresenting?R.xr.getCamera():cam,p=V3().setFromMatrixPosition(c.matrixWorld),f=V3(0,0,-1).transformDirection(c.matrixWorld),l=AC.listener;if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z}}
   if(dirty){R.shadowMap.needsUpdate=true;dirty=false}R.render(scene,cam)}
 
