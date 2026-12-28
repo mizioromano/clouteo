@@ -45,7 +45,7 @@ export function step(s,dt){
     if(Math.abs(b.z)<F.goal){const dx=b.x-gx,dy=b.y-F.goalH,d=Math.hypot(dx,dy),R=F.r+POST;if(d<R&&d>1e-7){const nx=dx/d,ny=dy/d,rv=b.vx*nx+b.vy*ny;b.x+=nx*(R-d);b.y+=ny*(R-d);if(rv<0){b.vx-=1.6*rv*nx;b.vy-=1.6*rv*ny;ev(s,'post',-rv,b.x,b.z)}}}}
   const over=b.y>F.board+F.r*.3,mx=F.X-F.r,mz=F.Z-F.r;
   const inMouth=Math.abs(b.z)<F.goal&&Math.abs(b.x)>mx-.004&&b.y<F.goalH;
-  if(inMouth){if(Math.abs(b.x)>F.X+F.r&&!s.goal){s.goal=b.x>0?0:1;ev(s,'goal',Math.hypot(b.vx,b.vz),b.x,b.z,{team:s.goal})}
+  if(inMouth){if(Math.abs(b.x)>F.X+F.r&&s.goal==null){s.goal=b.x>0?0:1;ev(s,'goal',Math.hypot(b.vx,b.vz),b.x,b.z,{team:s.goal})}
     if(Math.abs(b.x)>F.X){const g=F.goal-F.r,q=F.X+F.goalD-F.r-.012;if(Math.abs(b.z)>g){b.z=Math.sign(b.z)*g;b.vz*=-.2}if(Math.abs(b.x)>q){b.x=Math.sign(b.x)*q;b.vx*=-.15;b.vz*=.5}
       const roof=F.goalH-F.r-(Math.abs(b.x)-F.X)*.5;if(b.y>roof){b.y=roof;b.vy=Math.min(b.vy,0)}}}
   else{if(Math.abs(b.x)>mx&&!s.out){if(over){if(Math.abs(b.x)>F.X+.02){s.out=true;ev(s,'out',0,b.x,b.z)}}else{b.x=Math.sign(b.x)*mx;ev(s,'board',Math.abs(b.vx),b.x,b.z);b.vx*=-.62}}

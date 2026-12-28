@@ -1,7 +1,7 @@
 import*as T from'three';
 import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';
 import{XRHandMeshModel}from'three/addons/webxr/XRHandMeshModel.js';
-import{F,RULES,newMatch,shoot,settle,step,still,think,clone,flick,kickoff}from'./sim.js';
+import{F,RULES,newMatch,shoot,settle,step,still,think,clone,flick,kickoff}from'./sim.js?v=4';
 import{GEO,HANDS}from'./assets/geo.js';
 const $=i=>document.getElementById(i),V3=(x,y,z)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const NAMES=['Aurora','Maestrale'],TOP=.80,WB=[.93,1,1.16];
@@ -247,7 +247,7 @@ function logic(dt){
   if(mode==='menu')return;
   if(M.phase==='move'){M.t+=dt;acc=Math.min(acc+dt,.06);while(acc>=1/240){step(M.s,1/240);acc-=1/240}dirty=true;
     for(const e of M.s.ev){SND[e.t]?.(e);if(e.t==='goal'){banner='gol';bannerT=1.6;drags.forEach(d=>buzz(d,.8,160))}if(e.t==='save'&&drags.some(d=>d.k===0))drags.forEach(d=>d.k===0&&buzz(d,.6,50))}M.s.ev.length=0;bannerT-=dt;
-    if(M.t>.08&&(still(M.s)||M.t>6)&&bannerT<=0){settle(M);ai=aiShot=null;idle=0;if(M.phase==='over'){cheer(M.score[0]>M.score[1]);overT=10;kickoff(M.s,0);dirty=true}drawBoard()}}
+    if((M.t>.08&&(still(M.s)||M.t>6)&&bannerT<=0)||M.t>12){settle(M);ai=aiShot=null;idle=0;if(M.phase==='over'){cheer(M.score[0]>M.score[1]);overT=10;kickoff(M.s,0);dirty=true}drawBoard()}}
   else if(M.phase==='over'){const n=Math.ceil(overT);overT-=dt;if(overT<=0)restart();else if(Math.ceil(overT)!==n)drawBoard()} // a fine partita si riparte da soli
   else{const k=M.s.f;for(const i of[0,7]){const p=k[i];if(p.tz!=null){const z=p.z;p.z+=clamp(clamp(p.tz,-F.keeperZ,F.keeperZ)-p.z,-2.2*dt,2.2*dt);if(z!==p.z)dirty=true}}
     if(M.phase==='aim'&&M.side===1){if((idle+=dt)>15){idle=0;ai=aiShot=null;aim=null}if(aiShot){aiWait-=dt;aim={id:aiShot.id,vx:aiShot.vx,vz:aiShot.vz,loft:aiShot.loft,ai:true};if(aiWait<=0){const a=aiShot;aiShot=null;aim=null;fire(a.id,a.vx,a.vz,a.loft)}}
