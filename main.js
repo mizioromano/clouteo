@@ -1,7 +1,7 @@
 import*as T from'three';
 import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';
 import{XRHandMeshModel}from'three/addons/webxr/XRHandMeshModel.js';
-import{F,RULES,newMatch,shoot,settle,step,still,think,clone,flick,kickoff}from'./sim.js?v=4';
+import{F,RULES,newMatch,shoot,settle,step,still,think,clone,flick,kickoff}from'./sim.js?v=5';
 import{GEO,HANDS}from'./assets/geo.js';
 const $=i=>document.getElementById(i),V3=(x,y,z)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const NAMES=['Aurora','Maestrale'],TOP=.80,WB=[.93,1,1.16];
@@ -255,7 +255,7 @@ function logic(dt){
 // un errore nella giocata non deve fermare il gioco: palla al centro, punteggio salvo
 function rescue(){kickoff(M.s,M.side);M.s.goal=null;M.s.out=false;M.phase='aim';M.msg='start';M.run=M.total=0;M.last=-1;ai=aiShot=aim=null;acc=bannerT=idle=0;drags.forEach(d=>d.k=d.arm=null);dirty=true;drawBoard()}
 function frame(t){const dt=clamp((t-last)/1000||.016,.001,.05);last=t;let hi=null;
-  if(R.xr.isPresenting){if(AR)planes=R.xr.getFrame?.()?.detectedPlanes||null;if(needRec>0&&--needRec===0)recenter();if(mode==='xr')hi=hands(dt);dirty=dirty||drags.some(d=>d.src)}
+  if(R.xr.isPresenting){if(AR)planes=R.xr.getFrame?.()?.detectedPlanes||null;if(ubWait>0)alignUnbounded();if(ubWait===0&&needRec>0&&--needRec===0)recenter();if(mode==='xr')hi=hands(dt);dirty=dirty||drags.some(d=>d.src)}
   else{if(mode==='menu')O.az+=dt*.05;orbit();if(fd)hi=fd.id}
   try{logic(dt)}catch(e){console.error(e);rescue()}{const a=danger(),h=rods[0].userData.h.material,held=drags.some(d=>d.k===0)||(fd&&fd.id===0);if(a!==warned){warned=a;drawBoard()}h.emissive.setHex(0xff5a30);h.emissiveIntensity=held?.5:a?.45+.4*Math.sin(t*.008):0}sync(dt);drawAim(hi);
   if(AC){const c=R.xr.isPresenting?R.xr.getCamera():cam,p=V3().setFromMatrixPosition(c.matrixWorld),f=V3(0,0,-1).transformDirection(c.matrixWorld),l=AC.listener;if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z}}
@@ -267,12 +267,18 @@ function menu(){mode='menu';aim=null;fd=null;O.el=.42;O.d=1.5;show(true)}
 $('flat').onclick=()=>{audio();mode='flat';restart();const p=innerWidth<innerHeight;O.az=p?-Math.PI/2:0;O.el=p?.8:.75;O.d=p?1.75:1.35;show(false)};
 $('back').onclick=menu;$('lob').onclick=()=>{lob=!lob;$('lob').setAttribute('aria-pressed',lob)};
 document.querySelectorAll('#lv button').forEach(b=>b.onclick=()=>{level=+b.dataset.l;setLevel()});
-async function enter(kind){audio();try{const s=await navigator.xr.requestSession(kind,{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking','bounded-floor','layers','plane-detection']});
-  AR=kind==='immersive-ar';room.visible=!AR;R.setClearColor(0,0);skinM.colorWrite=!AR;fit();s.addEventListener('end',()=>{AR=false;planes=null;room.visible=true;skinM.colorWrite=true;world.position.set(0,0,0);world.rotation.y=0;fit();drags.forEach(d=>d.mv=d.arm=null);rig.position.set(0,0,0);rig.quaternion.identity();menu();size()});
-  await R.xr.setSession(s);try{const r=s.supportedFrameRates;if(r&&[...r].includes(72))s.updateTargetFrameRate(72)}catch{}mode='xr';restart();needRec=8;show(false)}catch(e){$('why').textContent='Il visore non ha aperto la modalità immersiva: '+(e.message||e.name)+'. Intanto puoi giocare sullo schermo.'}}
+/* In realtà aumentata usa lo spazio 'unbounded', con cui il browser del Quest non dovrebbe mostrare il confine.
+   La sua origine non è sul pavimento: al primo fotogramma utile la si fa coincidere con quella di local-floor. In VR il confine resta. */
+let ubRef=null,lfRef=null,ubWait=0;
+function alignUnbounded(){ubWait--;try{const p=R.xr.getFrame().getPose(lfRef,ubRef);if(p){R.xr.setReferenceSpace(ubRef.getOffsetReferenceSpace(p.transform));ubWait=0}}catch{ubWait=0}}
+async function enter(kind){audio();try{const s=await navigator.xr.requestSession(kind,{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking','layers','plane-detection',...(kind==='immersive-ar'?['unbounded']:[])]});
+  AR=kind==='immersive-ar';room.visible=!AR;R.setClearColor(0,0);skinM.colorWrite=!AR;fit();s.addEventListener('end',()=>{AR=false;ubRef=lfRef=null;ubWait=0;R.xr.setReferenceSpace(null);planes=null;room.visible=true;skinM.colorWrite=true;world.position.set(0,0,0);world.rotation.y=0;fit();drags.forEach(d=>d.mv=d.arm=null);rig.position.set(0,0,0);rig.quaternion.identity();menu();size()});
+  await R.xr.setSession(s);
+  if(AR)try{const u=await s.requestReferenceSpace('unbounded');lfRef=await s.requestReferenceSpace('local-floor');ubRef=u;ubWait=90;lfRef.addEventListener('reset',()=>{if(ubRef)ubWait=90})}catch{ubRef=null;ubWait=0}
+  try{const r=s.supportedFrameRates;if(r&&[...r].includes(72))s.updateTargetFrameRate(72)}catch{}mode='xr';restart();needRec=8;show(false)}catch(e){$('why').textContent='Il visore non ha aperto la modalità immersiva: '+(e.message||e.name)+'. Intanto puoi giocare sullo schermo.'}}
 $('vr').onclick=()=>enter('immersive-vr');$('ar').onclick=()=>enter('immersive-ar');
 async function xrCheck(){const v=$('vr'),a=$('ar'),ok=k=>navigator.xr?navigator.xr.isSessionSupported(k).catch(()=>false):Promise.resolve(false),[V,A]=await Promise.all([ok('immersive-vr'),ok('immersive-ar')]);
   a.disabled=!A;a.textContent=A?'Gioca in realtà aumentata':'Realtà aumentata non disponibile qui';v.hidden=!V;
   if(!A){let framed=false;try{framed=self!==top}catch{framed=true}$('why').textContent=framed?'Questa anteprima non può aprire la realtà aumentata. Qui puoi provare la partita sullo schermo.':!isSecureContext?'La realtà aumentata richiede un indirizzo https.':'Per la realtà aumentata apri questa pagina nel browser del Quest 3.'}else $('why').textContent='Posa i controller e gioca a mani nude: metti il dito dietro la base, segui i puntini e dai una schicchera. Per spostare il tavolo afferra una maniglia d\'ottone.'}
 size();setLevel();
-load().then(()=>{$('flat').disabled=false;menu();xrCheck();R.setAnimationLoop(frame);window.game={press2:()=>press(2),snap,fit,set planes(p){planes=p},get ar(){return[AR,legs,scl,surf]},floorSh:()=>floorSh.visible,get M(){return M},O,cam,R,scene,table,world,rig,drags,frame,shoot,get mode(){return mode},stop:()=>R.setAnimationLoop(null)}}).catch(e=>{console.error(e);$('ar').textContent='Caricamento non riuscito';$('why').textContent='Ricarica la pagina. Dettaglio: '+(e.message||e)});
+load().then(()=>{$('flat').disabled=false;menu();xrCheck();R.setAnimationLoop(frame);window.game={get unb(){return ubRef&&ubWait===0},press2:()=>press(2),snap,fit,set planes(p){planes=p},get ar(){return[AR,legs,scl,surf]},floorSh:()=>floorSh.visible,get M(){return M},O,cam,R,scene,table,world,rig,drags,frame,shoot,get mode(){return mode},stop:()=>R.setAnimationLoop(null)}}).catch(e=>{console.error(e);$('ar').textContent='Caricamento non riuscito';$('why').textContent='Ricarica la pagina. Dettaglio: '+(e.message||e)});

@@ -1,0 +1,7 @@
+// AR: spazio senza confine attivo e pavimento all'altezza giusta. Con argomento "no": visore che non lo offre, si ripiega su local-floor.
+import{pg,br,srv}from'./shot.mjs';const no=process.argv[3]==='no';
+await pg.evaluate(no=>{game.stop();xrd.position.set(.3,1.6,.4);const X=navigator.xr,q=X.requestSession.bind(X);window.req=[];X.requestSession=async(k,o)=>{req.push(k+': '+o.optionalFeatures);if(no)o={...o,optionalFeatures:o.optionalFeatures.filter(f=>f!=='unbounded')};const s=await q(k,o);if(!no){const rr=s.requestReferenceSpace.bind(s);s.requestReferenceSpace=async t=>{const r=await rr(t);if(t!=='unbounded')return r;/* origine spostata, come su un visore vero */return r.getOffsetReferenceSpace(new XRRigidTransform({x:.7,y:1.3,z:-.4},{x:0,y:Math.sin(.3),z:0,w:Math.cos(.3)}))}}return s}},no);
+for(const k of['ar','vr']){await pg.evaluate(k=>document.getElementById(k).click(),k);await pg.waitForTimeout(900);await pg.evaluate(()=>game.R.setAnimationLoop(game.frame));await pg.waitForFunction(()=>game.mode==='xr'&&Math.abs(game.rig.position.z)>.01,null,{timeout:20000});await pg.waitForTimeout(400);
+console.log(k,await pg.evaluate(()=>JSON.stringify({richiesta:req.at(-1),senzaConfine:!!game.unb,testa:game.R.xr.getCamera().matrixWorld.elements.slice(12,15).map(v=>+v.toFixed(3)),tavolo:game.world.position.toArray()})));
+await pg.evaluate(()=>{game.R.xr.getSession().end()});await pg.waitForTimeout(500)}
+await br.close();srv.close();
